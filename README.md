@@ -182,7 +182,7 @@ multithreaded-web-server/
 ### 1. Clone the Repository
 
 ```bash
-git clone [https://github.com/](https://github.com/)<saurabh-glitch-bit>/multithreaded-web-server.git
+git clone [https://github.com/](https://github.com/)saurabh-glitch-bit/multithreaded-web-server.git
 cd multithreaded-web-server
 ```
 
