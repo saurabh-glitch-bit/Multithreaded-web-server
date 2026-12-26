@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Backend Visualizer — Multithreaded C++ Server</title>
+  <style>
+    :root {
+      --bg: #11161d;
+      --surface: #18202a;
+      --surface-soft: #1f2936;
+      --border: #2a3646;
+      --text: #e4ebf5;
+      --muted: #93a4b8;
+      --accent: #7dd3fc;       /* Soft sky blue */
+      --sage: #6ee7b7;         /* Eye-soothing sage green */
+      --amber: #fcd34d;        /* Soft warm amber */
+      --lavender: #c4b5fd;     /* Soft lavender */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 32px 20px 60px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(110, 231, 183, 0.12);
+      color: var(--sage);
+      border: 1px solid rgba(110, 231, 183, 0.3);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    button {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #243140;
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background: rgba(125, 211, 252, 0.14);
+      border-color: rgba(125, 211, 252, 0.45);
+      color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: rgba(125, 211, 252, 0.22);
+    }
+
+    /* Pipeline Visualizer */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 22px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .pipeline { grid-template-columns: 1fr; }
+    }
+
+    .step {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .step.active {
+      border-color: var(--sage);
+      background: rgba(110, 231, 183, 0.08);
+      box-shadow: 0 0 18px rgba(110, 231, 183, 0.12);
+    }
+
+    .step-num {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .step.active .step-num { color: var(--sage); }
+
+    .step h3 {
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .step p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .step .file-tag {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: rgba(125, 211, 252, 0.08);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* Live Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 650px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .stat-value.hit { color: var(--sage); }
+    .stat-value.miss { color: var(--amber); }
+    .stat-value.thread { color: var(--lavender); }
+
+    /* Live Terminal Log */
+    .log-box {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.82rem;
+      max-height: 220px;
+      overflow-y: auto;
+      color: #cbd5e1;
+    }
+
+    .log-entry {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(42, 54, 70, 0.45);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .log-entry:last-child { border-bottom: none; }
+    .tag-hit { color: var(--sage); }
+    .tag-miss { color: var(--amber); }
+    .tag-thread { color: var(--lavender); }
+    .tag-time { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">LIVE C++ BACKEND</div>
+      <h1>How Your Request Is Handled</h1>
+      <p class="subtitle">
+        Click any button below to send a real HTTP request to your multithreaded C++ server and watch each backend stage light up in real time.
+      </p>
+    </header>
+
+    <div class="controls">
+      <button class="primary" onclick="sendApiRequest()">Send API Request (/api/status)</button>
+      <button onclick="testCacheRequest()">Test LRU Cache (/index.html)</button>
+      <button onclick="sendBurst()">Send 8 Concurrent Requests</button>
+    </div>
+
+    <!-- 5-Step Backend Pipeline -->
+    <div class="card">
+      <div class="card-title">
+        <span>Live Request Lifecycle</span>
+        <span id="pipeline-status" style="color: var(--sage); text-transform: none;">Idle — waiting for request</span>
+      </div>
+      <div class="pipeline">
+        <div class="step" id="step-1">
+          <div class="step-num">STEP 1</div>
+          <h3>Client Request</h3>
+          <p>Browser sends an HTTP GET request over TCP to port 8080.</p>
+          <span class="file-tag">Browser</span>
+        </div>
+        <div class="step" id="step-2">
+          <div class="step-num">STEP 2</div>
+          <h3>Accept Socket</h3>
+          <p>Main thread accepts the connection and pushes it to the task queue.</p>
+          <span class="file-tag">main.cpp</span>
+        </div>
+        <div class="step" id="step-3">
+          <div class="step-num">STEP 3</div>
+          <h3>Thread Pool</h3>
+          <p>An idle worker thread locks the mutex, grabs the task, and wakes up.</p>
+          <span class="file-tag">thread_pool.h</span>
+        </div>
+        <div class="step" id="step-4">
+          <div class="step-num">STEP 4</div>
+          <h3>Cache / Route</h3>
+          <p>Checks RAM (LRU Cache) first. Reads disk only on a Cache MISS.</p>
+          <span class="file-tag">cache.h</span>
+        </div>
+        <div class="step" id="step-5">
+          <div class="step-num">STEP 5</div>
+          <h3>HTTP Response</h3>
+          <p>Sends headers + body back to your browser and frees the worker thread.</p>
+          <span class="file-tag">http_handler.h</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Real Backend Telemetry -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Last Worker Thread ID</div>
+        <div class="stat-value thread" id="stat-thread">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Last X-Cache Header</div>
+        <div class="stat-value" id="stat-cache">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Response Time</div>
+        <div class="stat-value" id="stat-time">—</div>
+      </div>
+    </div>
+
+    <!-- Live Log -->
+    <div class="card">
+      <div class="card-title">
+        <span>Live Server Activity Log</span>
+        <span style="cursor:pointer; color: var(--accent); text-transform:none;" onclick="clearLogs()">Clear</span>
+      </div>
+      <div class="log-box" id="log-box">
+        <div class="log-entry">
+          <span style="color: var(--muted);">Ready. Click a button above to trace a live request...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    async function animatePipeline(label) {
+      const statusEl = document.getElementById('pipeline-status');
+      statusEl.textContent = label;
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById('step-' + i);
+        el.classList.add('active');
+        await sleep(140);
+        el.classList.remove('active');
+      }
+      statusEl.textContent = 'Completed — worker thread returned to pool';
+    }
+
+    function addLog(html) {
+      const box = document.getElementById('log-box');
+      if (box.children.length === 1 && box.textContent.includes('Ready.')) {
+        box.innerHTML = '';
+      }
+      const row = document.createElement('div');
+      row.className = 'log-entry';
+      row.innerHTML = html;
+      box.prepend(row);
+    }
+
+    function clearLogs() {
+      document.getElementById('log-box').innerHTML =
+        '<div class="log-entry"><span style="color: var(--muted);">Log cleared.</span></div>';
+    }
+
+    async function sendApiRequest() {
+      const start = performance.now();
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      const ms = (performance.now() - start).toFixed(2);
+      const cacheHeader = res.headers.get('X-Cache') || 'BYPASS';
+
+      document.getElementById('stat-thread').textContent = data.thread_id;
+      const cacheEl = document.getElementById('stat-cache');
+      cacheEl.textContent = cacheHeader;
+      cacheEl.className = 'stat-value miss';
+      document.getElementById('stat-time').textContent = ms + ' ms';
+
+      addLog(`
+        <span>GET /api/status → <strong class="tag-thread">Thread ${data.thread_id}</strong> (<span class="tag-miss">X-Cache: ${cacheHeader}</span>)</span>
+        <span class="tag-time">${ms} ms</span>
+      `);
+
+      animatePipeline('Processing GET /api/status on Thread ' + data.thread_id);
+    }
+
+    async function testCacheRequest() {
+      const start = performance.now();
+      const res = await fetch('/index.html');
+      await res.text();
+      const ms = (performance.now() - start).toFixed(2);
+      const cacheHeader = res.headers.get('X-Cache') || 'HIT';
+
+      const cacheEl = document.getElementById('stat-cache');
+      cacheEl.textContent = cacheHeader;
+      cacheEl.className = 'stat-value ' + (cacheHeader === 'HIT' ? 'hit' : 'miss');
+      document.getElementById('stat-time').textContent = ms + ' ms';
+
+      addLog(`
+        <span>GET /index.html → <strong class="${cacheHeader === 'HIT' ? 'tag-hit' : 'tag-miss'}">X-Cache: ${cacheHeader}</strong></span>
+        <span class="tag-time">${ms} ms</span>
+      `);
+
+      animatePipeline('Served /index.html (' + cacheHeader + ')');
+    }
+
+    async function sendBurst() {
+      document.getElementById('pipeline-status').textContent = 'Running 8 concurrent requests across Thread Pool...';
+      const promises = Array.from({ length: 8 }, async (_, idx) => {
+        const start = performance.now();
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const ms = (performance.now() - start).toFixed(2);
+        addLog(`
+          <span>[Burst #${idx + 1}] GET /api/status → <strong class="tag-thread">Thread ${data.thread_id}</strong></span>
+          <span class="tag-time">${ms} ms</span>
+        `);
+        document.getElementById('stat-thread').textContent = data.thread_id;
+        document.getElementById('stat-time').textContent = ms + ' ms';
+      });
+      await Promise.all(promises);
+      animatePipeline('8 concurrent requests handled by Thread Pool');
+    }
+  </script>
+</body>
+</html>
