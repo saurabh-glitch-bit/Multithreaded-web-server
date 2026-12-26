@@ -8,7 +8,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Ready-38BDF8?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-6EE7B7?style=flat-square)](LICENSE)
 
-[Live Demo](<YOUR-LIVE-LINK>) • [Architecture](#architecture) • [Quick Start](#quick-start)
+[Live Demo](YOUR-LIVE-LINK) • [Architecture](#architecture) • [Quick Start](#quick-start)
 
 </div>
 
@@ -19,10 +19,11 @@
 This project demonstrates how modern web servers handle multiple clients concurrently without blocking. Instead of spawning a new OS thread for every incoming connection, the server pre-allocates a fixed **Thread Pool** and serves repeated static assets directly from RAM using a thread-safe **LRU (Least Recently Used) Cache**.
 
 ### Key Features
-* **Custom TCP Socket Server:** Built directly on raw Winsock2 (Windows) and POSIX sockets (Linux/Docker).
-* **Thread Pool (`thread_pool.h`):** Pre-creates worker threads synchronized with `std::mutex` and `std::condition_variable` to eliminate thread-creation overhead.
-* **Thread-Safe LRU Cache (`cache.h`):** $O(1)$ lookups and evictions using `std::unordered_map` + `std::list`, exposing `X-Cache: HIT / MISS` headers.
-* **Live Backend Visualizer (`public/index.html`):** Interactive dashboard to trace request lifecycles, inspect real C++ worker `thread_id`s, test cache hits, and fire 8 concurrent burst requests.
+
+- **Custom TCP Socket Server:** Built directly on raw Winsock2 (Windows) and POSIX sockets (Linux/Docker).
+- **Thread Pool (`thread_pool.h`):** Pre-creates worker threads synchronized with `std::mutex` and `std::condition_variable` to eliminate thread-creation overhead.
+- **Thread-Safe LRU Cache (`cache.h`):** $O(1)$ lookups and evictions using `std::unordered_map` + `std::list`, exposing `X-Cache: HIT / MISS` headers.
+- **Live Backend Visualizer (`public/index.html`):** Interactive dashboard to trace request lifecycles, inspect real C++ worker `thread_id`s, test cache hits, and fire 8 concurrent burst requests.
 
 ---
 
@@ -61,16 +62,17 @@ multithreaded-web-server/
 
 ## API & Endpoints
 
-| Endpoint | Method | Description | Cache Behavior |
-| :--- | :--- | :--- | :--- |
-| `/` or `/index.html` | `GET` | Serves the live backend visualizer dashboard | `MISS` on first load, `HIT` on subsequent requests |
-| `/api/status` | `GET` | Returns JSON with server status and handling `thread_id` | `BYPASS` (always dynamic) |
+| Endpoint             | Method | Description                                              | Cache Behavior                                     |
+| :------------------- | :----- | :------------------------------------------------------- | :------------------------------------------------- |
+| `/` or `/index.html` | `GET`  | Serves the live backend visualizer dashboard             | `MISS` on first load, `HIT` on subsequent requests |
+| `/api/status`        | `GET`  | Returns JSON with server status and handling `thread_id` | `BYPASS` (always dynamic)                          |
 
 ---
 
 ## Quick Start
 
 ### 1. Clone the Repository
+
 ```bash
 git clone [https://github.com/](https://github.com/)<YOUR-USERNAME>/multithreaded-web-server.git
 cd multithreaded-web-server
@@ -79,18 +81,21 @@ cd multithreaded-web-server
 ### 2. Compile & Run
 
 **Linux / macOS / WSL:**
+
 ```bash
 g++ -O2 -std=c++17 -pthread src/main.cpp -o server
 ./server
 ```
 
 **Windows (MinGW-w64 POSIX):**
+
 ```powershell
 g++ -O2 -std=c++17 -static src/main.cpp -o server.exe -lws2_32
 .\server.exe
 ```
 
 ### 3. Open in Browser
+
 Visit **`http://127.0.0.1:8080`** to interact with the live visualizer.
 
 ---
@@ -98,6 +103,7 @@ Visit **`http://127.0.0.1:8080`** to interact with the live visualizer.
 ## Deployment (Docker / Render)
 
 This repository includes a `Dockerfile` and reads the `PORT` environment variable automatically.
+
 1. Push this repository to GitHub.
 2. Create a new **Web Service** on [Render](https://render.com) connected to your repo.
 3. Select **Docker** as the runtime and deploy.<div align="center">
@@ -121,10 +127,11 @@ This repository includes a `Dockerfile` and reads the `PORT` environment variabl
 This project demonstrates how modern web servers handle multiple clients concurrently without blocking. Instead of spawning a new OS thread for every incoming connection, the server pre-allocates a fixed **Thread Pool** and serves repeated static assets directly from RAM using a thread-safe **LRU (Least Recently Used) Cache**.
 
 ### Key Features
-* **Custom TCP Socket Server:** Built directly on raw Winsock2 (Windows) and POSIX sockets (Linux/Docker).
-* **Thread Pool (`thread_pool.h`):** Pre-creates worker threads synchronized with `std::mutex` and `std::condition_variable` to eliminate thread-creation overhead.
-* **Thread-Safe LRU Cache (`cache.h`):** $O(1)$ lookups and evictions using `std::unordered_map` + `std::list`, exposing `X-Cache: HIT / MISS` headers.
-* **Live Backend Visualizer (`public/index.html`):** Interactive dashboard to trace request lifecycles, inspect real C++ worker `thread_id`s, test cache hits, and fire 8 concurrent burst requests.
+
+- **Custom TCP Socket Server:** Built directly on raw Winsock2 (Windows) and POSIX sockets (Linux/Docker).
+- **Thread Pool (`thread_pool.h`):** Pre-creates worker threads synchronized with `std::mutex` and `std::condition_variable` to eliminate thread-creation overhead.
+- **Thread-Safe LRU Cache (`cache.h`):** $O(1)$ lookups and evictions using `std::unordered_map` + `std::list`, exposing `X-Cache: HIT / MISS` headers.
+- **Live Backend Visualizer (`public/index.html`):** Interactive dashboard to trace request lifecycles, inspect real C++ worker `thread_id`s, test cache hits, and fire 8 concurrent burst requests.
 
 ---
 
@@ -163,36 +170,40 @@ multithreaded-web-server/
 
 ## API & Endpoints
 
-| Endpoint | Method | Description | Cache Behavior |
-| :--- | :--- | :--- | :--- |
-| `/` or `/index.html` | `GET` | Serves the live backend visualizer dashboard | `MISS` on first load, `HIT` on subsequent requests |
-| `/api/status` | `GET` | Returns JSON with server status and handling `thread_id` | `BYPASS` (always dynamic) |
+| Endpoint             | Method | Description                                              | Cache Behavior                                     |
+| :------------------- | :----- | :------------------------------------------------------- | :------------------------------------------------- |
+| `/` or `/index.html` | `GET`  | Serves the live backend visualizer dashboard             | `MISS` on first load, `HIT` on subsequent requests |
+| `/api/status`        | `GET`  | Returns JSON with server status and handling `thread_id` | `BYPASS` (always dynamic)                          |
 
 ---
 
 ## Quick Start
 
 ### 1. Clone the Repository
+
 ```bash
-git clone [https://github.com/](https://github.com/)<YOUR-USERNAME>/multithreaded-web-server.git
+git clone [https://github.com/](https://github.com/)<saurabh-glitch-bit>/multithreaded-web-server.git
 cd multithreaded-web-server
 ```
 
 ### 2. Compile & Run
 
 **Linux / macOS / WSL:**
+
 ```bash
 g++ -O2 -std=c++17 -pthread src/main.cpp -o server
 ./server
 ```
 
 **Windows (MinGW-w64 POSIX):**
+
 ```powershell
 g++ -O2 -std=c++17 -static src/main.cpp -o server.exe -lws2_32
 .\server.exe
 ```
 
 ### 3. Open in Browser
+
 Visit **`http://127.0.0.1:8080`** to interact with the live visualizer, or try the live deployment at **[multithreaded-web-server.onrender.com](https://multithreaded-web-server.onrender.com/)**.
 
 ---
@@ -200,6 +211,7 @@ Visit **`http://127.0.0.1:8080`** to interact with the live visualizer, or try t
 ## Deployment (Docker / Render)
 
 This repository includes a `Dockerfile` and reads the `PORT` environment variable automatically.
+
 1. Push this repository to GitHub.
 2. Create a new **Web Service** on [Render](https://render.com) connected to your repo.
 3. Select **Docker** as the runtime and deploy.
